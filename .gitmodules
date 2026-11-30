@@ -1,0 +1,3 @@
+[submodule "testdata/geoarrow-data"]
+	path = testdata/geoarrow-data
+	url = https://github.com/geoarrow/geoarrow-data
