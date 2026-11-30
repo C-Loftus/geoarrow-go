@@ -20,8 +20,8 @@ import (
 // https://github.com/geoarrow/geoarrow-data, which other GeoArrow
 // implementations (geoarrow-c, geoarrow-rs, ...) are tested against too.
 //
-// The files are committed under testdata/geoarrow-data; see the README there
-// for their source and how to refresh them.
+// The files come from the testdata/geoarrow-data git submodule, pinned to a
+// release tag. Run `git submodule update --init` if it is empty.
 
 const geoarrowDataDir = "testdata/geoarrow-data"
 
@@ -31,7 +31,7 @@ func dataFile(t *testing.T, name string) string {
 	t.Helper()
 	path := filepath.Join(geoarrowDataDir, name)
 	_, err := os.Stat(path)
-	require.NoError(t, err, "missing reference file %s: see testdata/geoarrow-data/README.md", path)
+	require.NoError(t, err, "missing reference file %s: run `git submodule update --init`", path)
 	return path
 }
 
@@ -131,7 +131,7 @@ var exampleDims = []struct {
 func TestGeoArrowDataExamples(t *testing.T) {
 	for _, ex := range examples {
 		for _, d := range exampleDims {
-			base := "example_" + ex.name + d.suffix
+			base := "example/files/example_" + ex.name + d.suffix
 			t.Run(ex.name+d.suffix, func(t *testing.T) {
 				mem := memory.NewCheckedAllocator(memory.DefaultAllocator)
 				defer mem.AssertSize(t, 0)
@@ -224,7 +224,7 @@ func TestGeoArrowDataWKT(t *testing.T) {
 	}
 	for _, ex := range wktExamples {
 		for _, d := range exampleDims {
-			base := "example_" + ex.name + d.suffix
+			base := "example/files/example_" + ex.name + d.suffix
 			t.Run(ex.name+d.suffix, func(t *testing.T) {
 				mem := memory.NewCheckedAllocator(memory.DefaultAllocator)
 				defer mem.AssertSize(t, 0)
@@ -265,7 +265,7 @@ func TestGeoArrowDataBox(t *testing.T) {
 		// antimeridian (xmin > xmax).
 		crossing int
 	}{
-		{"natural-earth_countries-bounds_box.arrows", 1},
+		{"natural-earth/files/natural-earth_countries-bounds_box.arrows", 1},
 	} {
 		t.Run(tc.file, func(t *testing.T) {
 			mem := memory.NewCheckedAllocator(memory.DefaultAllocator)
