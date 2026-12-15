@@ -39,18 +39,7 @@ func decodeOpenOrNull(dec *json.Decoder) (isNull bool, err error) {
 // decodeFloatsAfterOpen consumes float tokens until the next ']' (which it
 // also consumes). Caller must have already consumed the opening '['.
 func decodeFloatsAfterOpen(dec *json.Decoder) ([]float64, error) {
-	var out []float64
-	for dec.More() {
-		var f float64
-		if err := dec.Decode(&f); err != nil {
-			return nil, err
-		}
-		out = append(out, f)
-	}
-	if _, err := dec.Token(); err != nil { // closing ']'
-		return nil, err
-	}
-	return out, nil
+	return decodeJSONFloats(dec)
 }
 
 // decodeCoordList decodes a JSON array of coord arrays ([[x,y], [x,y], ...])

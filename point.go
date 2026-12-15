@@ -123,9 +123,23 @@ func (v PointValue) String() string {
 	return b.String()
 }
 
-// MarshalJSON encodes v as a JSON array of its coordinates.
+// MarshalJSON encodes v as a JSON array of its coordinates. An empty point
+// is written as NaN coordinates, as it is stored; NaN and infinities become
+// strings ("NaN", "+Inf", "-Inf"), as arrow-go encodes them, since JSON
+// numbers cannot represent them.
 func (v PointValue) MarshalJSON() ([]byte, error) {
-	return json.Marshal(v.coords)
+	coords := v.coords
+	if len(coords) == 0 {
+		coords = make([]float64, v.dim.NDim())
+		for i := range coords {
+			coords[i] = math.NaN()
+		}
+	}
+	out := make([]any, len(coords))
+	for i, c := range coords {
+		out[i] = jsonFloat(c)
+	}
+	return json.Marshal(out)
 }
 
 // IsEmpty reports whether v carries no coordinates, or only NaN coordinates,
@@ -264,7 +278,7 @@ func (pt *PointType) valueFromString(s string) (PointValue, error) {
 		return PointValue{}, err
 	}
 	if isEmpty {
-		return PointValue{}, nil
+		return PointValue{dim: dimFromWKTMarker(prefix)}, nil
 	}
 
 	coords, stride, err := parseWKTFlatCoords(body)

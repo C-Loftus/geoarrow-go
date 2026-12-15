@@ -40,6 +40,11 @@ type layout struct {
 
 var layouts = []layout{{"struct", false}, {"interleaved", true}}
 
+// exactNaNsEqual compares arrays exactly, except that NaN equals NaN, which
+// array.Equal does not allow: the spec stores an empty point as NaN
+// coordinates.
+var exactNaNsEqual = []array.EqualOption{array.WithNaNsEqual(true), array.WithAbsTolerance(0)}
+
 // checkRoundTrips asserts that arr survives each serialization path that the
 // geoarrow extension types support: WKT strings (ValueStr/AppendValueFromString),
 // JSON, Arrow IPC, and type metadata (Serialize/Deserialize).
@@ -54,7 +59,7 @@ func checkRoundTrips(t *testing.T, mem memory.Allocator, typ arrow.ExtensionType
 		}
 		got := builder.NewArray()
 		defer got.Release()
-		require.True(t, array.Equal(arr, got))
+		require.True(t, array.ApproxEqual(arr, got, exactNaNsEqual...))
 	})
 
 	t.Run("json", func(t *testing.T) {
@@ -63,7 +68,7 @@ func checkRoundTrips(t *testing.T, mem memory.Allocator, typ arrow.ExtensionType
 		got, _, err := array.FromJSON(mem, typ, bytes.NewReader(data))
 		require.NoError(t, err)
 		defer got.Release()
-		require.True(t, array.Equal(arr, got))
+		require.True(t, array.ApproxEqual(arr, got, exactNaNsEqual...))
 	})
 
 	t.Run("ipc", func(t *testing.T) {
@@ -82,7 +87,7 @@ func checkRoundTrips(t *testing.T, mem memory.Allocator, typ arrow.ExtensionType
 		require.True(t, rdr.Next())
 		got := rdr.RecordBatch()
 		require.True(t, schema.Equal(got.Schema()), "schema did not round trip: %s", got.Schema())
-		require.True(t, array.RecordEqual(batch, got))
+		require.True(t, array.RecordApproxEqual(batch, got, exactNaNsEqual...))
 	})
 
 	t.Run("metadata", func(t *testing.T) {

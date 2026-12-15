@@ -56,7 +56,7 @@ func (v MultiPolygonValue) IsEmpty() bool {
 // String renders v as WKT (e.g. "MULTIPOLYGON(((0 0, 1 0, 0 1, 0 0)))").
 func (v MultiPolygonValue) String() string {
 	if v.IsEmpty() {
-		return "MULTIPOLYGON EMPTY"
+		return "MULTIPOLYGON" + dimSuffix(v.dim) + " EMPTY"
 	}
 	var b strings.Builder
 	b.WriteString("MULTIPOLYGON")

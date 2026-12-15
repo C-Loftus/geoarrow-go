@@ -74,7 +74,7 @@ func (v PolygonValue) IsEmpty() bool {
 // String renders v as WKT (e.g. "POLYGON((0 0, 1 0, 0 1, 0 0))").
 func (v PolygonValue) String() string {
 	if v.IsEmpty() {
-		return "POLYGON EMPTY"
+		return "POLYGON" + dimSuffix(v.dim) + " EMPTY"
 	}
 
 	var b strings.Builder
@@ -262,7 +262,7 @@ func (pt *PolygonType) valueFromString(s string) (PolygonValue, error) {
 		return PolygonValue{}, err
 	}
 	if isEmpty {
-		return PolygonValue{}, nil
+		return PolygonValue{dim: dimFromWKTMarker(prefix)}, nil
 	}
 
 	ringStrs, err := splitTopLevelGroups(body)

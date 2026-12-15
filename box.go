@@ -409,9 +409,10 @@ func (t *BoxType) valueFromString(s string) (BoxValue, error) {
 	return BoxValue{min: coords[:stride], max: coords[stride:], dim: dim}, nil
 }
 
-// decodeBoxFloats reads the flat JSON array after its opening '[': numbers, or
-// the strings "NaN", "+Inf" and "-Inf" that MarshalJSON writes.
-func decodeBoxFloats(dec *json.Decoder) ([]float64, error) {
+// decodeJSONFloats decodes the rest of a JSON array of numbers whose '[' has
+// been consumed, accepting the strings jsonFloat writes for NaN and
+// infinities. The closing ']' is consumed.
+func decodeJSONFloats(dec *json.Decoder) ([]float64, error) {
 	var out []float64
 	for dec.More() {
 		var raw any
@@ -424,17 +425,17 @@ func decodeBoxFloats(dec *json.Decoder) ([]float64, error) {
 		case json.Number: // array.FromJSON decodes with UseNumber
 			f, err := x.Float64()
 			if err != nil {
-				return nil, fmt.Errorf("invalid box value %q: %w", x, err)
+				return nil, fmt.Errorf("invalid number %q: %w", x, err)
 			}
 			out = append(out, f)
 		case string:
 			f, err := strconv.ParseFloat(x, 64)
 			if err != nil {
-				return nil, fmt.Errorf("invalid box value %q: %w", x, err)
+				return nil, fmt.Errorf("invalid number %q: %w", x, err)
 			}
 			out = append(out, f)
 		default:
-			return nil, fmt.Errorf("invalid box value %v (%T)", raw, raw)
+			return nil, fmt.Errorf("invalid number %v (%T)", raw, raw)
 		}
 	}
 	if _, err := dec.Token(); err != nil { // closing ']'
@@ -451,7 +452,7 @@ func (t *BoxType) unmarshalJSONOne(dec *json.Decoder) (BoxValue, bool, error) {
 	if isNull {
 		return BoxValue{}, true, nil
 	}
-	vals, err := decodeBoxFloats(dec)
+	vals, err := decodeJSONFloats(dec)
 	if err != nil {
 		return BoxValue{}, false, err
 	}
