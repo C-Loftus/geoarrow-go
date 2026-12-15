@@ -60,7 +60,7 @@ func (v MultiPointValue) IsEmpty() bool {
 // String renders v as WKT (e.g. "MULTIPOINT((0 0), (1 1))").
 func (v MultiPointValue) String() string {
 	if v.IsEmpty() {
-		return "MULTIPOINT EMPTY"
+		return "MULTIPOINT" + dimSuffix(v.dim) + " EMPTY"
 	}
 	var b strings.Builder
 	b.WriteString("MULTIPOINT")

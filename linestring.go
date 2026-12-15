@@ -60,7 +60,7 @@ func (v LineStringValue) IsEmpty() bool {
 // String renders v as WKT (e.g. "LINESTRING(0 0, 1 1)").
 func (v LineStringValue) String() string {
 	if v.IsEmpty() {
-		return "LINESTRING EMPTY"
+		return "LINESTRING" + dimSuffix(v.dim) + " EMPTY"
 	}
 	var b strings.Builder
 	b.WriteString("LINESTRING")

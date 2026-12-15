@@ -769,3 +769,66 @@ func TestPointEmptyStoredAsNaN(t *testing.T) {
 	require.True(t, geoarrow.NewPointValue(math.NaN(), math.NaN()).IsEmpty())
 	require.False(t, geoarrow.NewPointValue(math.NaN(), 1).IsEmpty())
 }
+
+// An empty point is stored as NaN coordinates, which JSON numbers cannot
+// represent: they are written as "NaN" strings, as arrow-go does, and read
+// back as NaN.
+func TestPointEmptyJSONRoundTrip(t *testing.T) {
+	mem := memory.NewCheckedAllocator(memory.DefaultAllocator)
+	defer mem.AssertSize(t, 0)
+
+	for _, l := range layouts {
+		t.Run(l.name, func(t *testing.T) {
+			typ := geoarrow.NewPointType(geoarrow.PointWithDimension(geoarrow.XYZ))
+			if l.interleave {
+				typ = geoarrow.NewPointType(geoarrow.PointWithInterleaved(geoarrow.XYZ))
+			}
+			b := typ.NewBuilder(mem).(*geoarrow.PointBuilder)
+			defer b.Release()
+			b.Append(geoarrow.NewPointValueZ(1, 2, 3))
+			b.Append(geoarrow.PointValue{})
+			b.AppendNull()
+			arr := b.NewArray()
+			defer arr.Release()
+
+			data, err := json.Marshal(arr)
+			require.NoError(t, err)
+			require.JSONEq(t, `[[1,2,3],["NaN","NaN","NaN"],null]`, string(data))
+
+			checkRoundTrips(t, mem, typ, arr)
+		})
+	}
+
+	// A zero PointValue has no coordinates; it marshals as NaNs of its
+	// dimension, the same as an empty point read back from an array.
+	data, err := json.Marshal(geoarrow.PointValue{})
+	require.NoError(t, err)
+	require.JSONEq(t, `["NaN","NaN"]`, string(data))
+}
+
+// Parsing an EMPTY geometry keeps its Z/M marker, and formatting an empty
+// value writes it back, so the dimension survives a WKT round trip.
+func TestEmptyWKTKeepsDimension(t *testing.T) {
+	for _, tc := range []struct {
+		wkt string
+		typ arrow.ExtensionType
+	}{
+		{"POINT Z EMPTY", geoarrow.NewPointType(geoarrow.PointWithDimension(geoarrow.XYZ))},
+		{"POINT ZM EMPTY", geoarrow.NewPointType(geoarrow.PointWithDimension(geoarrow.XYZM))},
+		{"POLYGON M EMPTY", geoarrow.NewPolygonType(geoarrow.PolygonWithDimension(geoarrow.XYM))},
+		{"LINESTRING Z EMPTY", geoarrow.NewLineStringType(geoarrow.LineStringWithDimension(geoarrow.XYZ))},
+		{"MULTIPOINT ZM EMPTY", geoarrow.NewMultiPointType(geoarrow.MultiPointWithDimension(geoarrow.XYZM))},
+		{"MULTILINESTRING M EMPTY", geoarrow.NewMultiLineStringType(geoarrow.MultiLineStringWithDimension(geoarrow.XYM))},
+		{"MULTIPOLYGON Z EMPTY", geoarrow.NewMultiPolygonType(geoarrow.MultiPolygonWithDimension(geoarrow.XYZ))},
+		{"POLYGON EMPTY", geoarrow.NewPolygonType()},
+	} {
+		t.Run(tc.wkt, func(t *testing.T) {
+			b := tc.typ.(array.CustomExtensionBuilder).NewBuilder(memory.DefaultAllocator)
+			defer b.Release()
+			require.NoError(t, b.AppendValueFromString(tc.wkt))
+			arr := b.NewArray()
+			defer arr.Release()
+			require.Equal(t, tc.wkt, arr.ValueStr(0))
+		})
+	}
+}

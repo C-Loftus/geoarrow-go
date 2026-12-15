@@ -55,7 +55,7 @@ func (v MultiLineStringValue) IsEmpty() bool {
 // String renders v as WKT (e.g. "MULTILINESTRING((0 0, 1 1), (2 2, 3 3))").
 func (v MultiLineStringValue) String() string {
 	if v.IsEmpty() {
-		return "MULTILINESTRING EMPTY"
+		return "MULTILINESTRING" + dimSuffix(v.dim) + " EMPTY"
 	}
 	var b strings.Builder
 	b.WriteString("MULTILINESTRING")
